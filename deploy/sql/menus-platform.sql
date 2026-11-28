@@ -109,7 +109,7 @@ BEGIN
     g := pg_temp.erp_menu(NULL, 'group', 'ERP', 'feather icon-server', NULL, 3);
     PERFORM pg_temp.erp_menu(g, 'item', 'Instancias', 'feather icon-hard-drive', '/private/erp/instances', 1);
     PERFORM pg_temp.erp_menu(g, 'item', 'Despliegues', 'feather icon-upload-cloud', '/private/erp/deployments', 2);
-    PERFORM pg_temp.erp_menu(g, 'item', 'Credenciales al ERP', 'feather icon-key', '/private/erp/api-credentials', 3);
+    PERFORM pg_temp.erp_menu(g, 'item', 'Credenciales al ERP', 'feather icon-unlock', '/private/erp/api-credentials', 3);
 
     -- ---------------------------------------------------------------- 4 API SUNAT (fase C3)
     g := pg_temp.erp_menu(NULL, 'group', 'API SUNAT', 'feather icon-send', NULL, 4);
