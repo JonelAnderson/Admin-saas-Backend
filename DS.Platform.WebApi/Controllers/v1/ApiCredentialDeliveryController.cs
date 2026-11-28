@@ -37,8 +37,8 @@ namespace DS.Platform.WebApi.Controllers.v1
         /// <summary>Pide la entrega: regenerar las credenciales del emisor invalida las actuales (el cuerpo debe confirmarlo).</summary>
         [Authorize(Policy = Permissions.ApiCredentialDeliveries.Create)]
         [HttpPost]
-        public async Task<IActionResult> Post(CreateApiCredentialDeliveryRequestDto dto)
-            => Ok(await _mediator.Send(new CreateApiCredentialDeliveryCommand { CreateApiCredentialDeliveryRequestDto = dto }));
+        public async Task<IActionResult> Post(CreateApiCredentialDeliveryCommand command)
+            => Ok(await _mediator.Send(command));
 
         [Authorize(Policy = Permissions.ApiCredentialDeliveries.Retry)]
         [HttpPut("Retry/{id:int}")]
