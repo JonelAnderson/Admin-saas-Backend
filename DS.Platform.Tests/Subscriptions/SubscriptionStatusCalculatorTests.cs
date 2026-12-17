@@ -1,6 +1,7 @@
 using DS.Platform.Application.Features.Subscriptions;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Enums;
+using DS.Platform.Tests.Support;
 
 namespace DS.Platform.Tests.Subscriptions
 {
@@ -11,7 +12,7 @@ namespace DS.Platform.Tests.Subscriptions
 
         private static Subscription Sub(DateOnly? trial = null, DateOnly? paid = null, int grace = 5) => new()
         {
-            CustomerId = 1, PlanId = 1, Product = PlanProduct.Erp, StartOn = Start, TrialEndsOn = trial, PaidUntil = paid, GraceDays = grace
+            CustomerId = 1, PlanId = 1, ProductId = KnownProducts.Erp, StartOn = Start, TrialEndsOn = trial, PaidUntil = paid, GraceDays = grace
         };
 
         private static DateOnly D(int month, int day) => new(2026, month, day);

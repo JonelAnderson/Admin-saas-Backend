@@ -68,6 +68,7 @@ namespace DS.Platform.Application.Features.Subscriptions.Commands.Evaluate
             var planIds = due.Select(x => x.Subscription.PlanId).Distinct().ToList();
             var customers = await unitOfWork.Customers.GetAllQueryable().Where(c => customerIds.Contains(c.Id)).ToListAsync(cancellationToken);
             var plans = await unitOfWork.Plans.GetAllQueryable().Where(p => planIds.Contains(p.Id)).ToListAsync(cancellationToken);
+            var productNames = (await unitOfWork.Products.GetCatalogAsync(cancellationToken)).ToDictionary(p => p.Id, p => p.Name);
 
             var specs = new List<NoticeSpec>();
             foreach (var (subscription, notice) in due)
@@ -79,7 +80,7 @@ namespace DS.Platform.Application.Features.Subscriptions.Commands.Evaluate
                     continue;
                 }
                 var (subject, body) = NoticeTemplates.Build(notice!.Type, new NoticeContext(
-                    customer.BusinessName, NotificationOutbox.ProductName(subscription.Product), plan.Name, subscription.CoveredUntil,
+                    customer.BusinessName, productNames.GetValueOrDefault(subscription.ProductId, string.Empty), plan.Name, subscription.CoveredUntil,
                     subscription.SuspendOn, subscription.Currency, subscription.Price));
                 specs.Add(new NoticeSpec(notice.Type, customer, notice.DedupKey, subject, body, SubscriptionId: subscription.Id));
             }

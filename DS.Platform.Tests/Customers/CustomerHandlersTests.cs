@@ -85,10 +85,10 @@ namespace DS.Platform.Tests.Customers
             var beta = await CreateAsync(Form(RucBeta, "BETA SAC"));
             await _database.SeedAsync(db =>
             {
-                db.Set<Plan>().Add(new Plan { Id = 1, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP" });
+                db.Set<Plan>().Add(new Plan { Id = 1, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP" });
                 db.Set<Subscription>().AddRange(
-                    new Subscription { CustomerId = alfa, PlanId = 1, Product = PlanProduct.Erp, Status = SubscriptionStatus.Active },
-                    new Subscription { CustomerId = alfa, PlanId = 1, Product = PlanProduct.ApiSunat, Status = SubscriptionStatus.Cancelled });
+                    new Subscription { CustomerId = alfa, PlanId = 1, ProductId = KnownProducts.Erp, Status = SubscriptionStatus.Active },
+                    new Subscription { CustomerId = alfa, PlanId = 1, ProductId = KnownProducts.ApiSunat, Status = SubscriptionStatus.Cancelled });
             });
 
             await using var db = _database.CreateContext(_user);
@@ -111,8 +111,8 @@ namespace DS.Platform.Tests.Customers
             var alfa = await CreateAsync(Form(RucAlfa));
             await _database.SeedAsync(db =>
             {
-                db.Set<Plan>().Add(new Plan { Id = 1, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP" });
-                db.Set<Subscription>().Add(new Subscription { Id = 7, CustomerId = alfa, PlanId = 1, Product = PlanProduct.Erp, Status = SubscriptionStatus.Grace });
+                db.Set<Plan>().Add(new Plan { Id = 1, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP" });
+                db.Set<Subscription>().Add(new Subscription { Id = 7, CustomerId = alfa, PlanId = 1, ProductId = KnownProducts.Erp, Status = SubscriptionStatus.Grace });
             });
 
             await using (var db = _database.CreateContext(_user))

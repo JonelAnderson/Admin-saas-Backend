@@ -3,6 +3,7 @@ using DS.Platform.Application.DTOs.Plans.Request;
 using DS.Platform.Application.Features.ApiSunat.Commands.Link;
 using DS.Platform.Application.Features.ApiSunat.Common;
 using DS.Platform.Application.Features.Plans.Commands.Update;
+using DS.Platform.Application.Features.Plans.Common;
 using DS.Platform.Application.Features.Plans.Validators;
 using DS.Platform.Application.Features.RemoteActions.Commands.Dispatch;
 using DS.Platform.Application.Interfaces.Repositories;
@@ -44,12 +45,12 @@ namespace DS.Platform.Tests.ApiSunat
                 db.Set<Plan>().AddRange(
                     new Plan
                     {
-                        Id = ErpWithApi, Product = PlanProduct.Erp, Code = "ERP-API", Name = "ERP con API", MonthlyPrice = 400m,
+                        Id = ErpWithApi, ProductId = KnownProducts.Erp, Code = "ERP-API", Name = "ERP con API", MonthlyPrice = 400m,
                         ApiPlanSlug = "business", MaxDocumentsPerMonth = 2000
                     },
                     new Plan
                     {
-                        Id = ApiBusiness, Product = PlanProduct.ApiSunat, Code = "API-BUS", Name = "API business", MonthlyPrice = 100m,
+                        Id = ApiBusiness, ProductId = KnownProducts.ApiSunat, Code = "API-BUS", Name = "API business", MonthlyPrice = 100m,
                         ApiPlanSlug = "business"
                     });
             }).GetAwaiter().GetResult();
@@ -61,10 +62,10 @@ namespace DS.Platform.Tests.ApiSunat
             return await send(HandlerKit.UnitOfWork(db, _user));
         }
 
-        private Task SubscribeAsync(int planId, PlanProduct product, SubscriptionStatus status = SubscriptionStatus.Active)
+        private Task SubscribeAsync(int planId, int product, SubscriptionStatus status = SubscriptionStatus.Active)
             => _database.SeedAsync(db => db.Set<Subscription>().Add(new Subscription
             {
-                CustomerId = Alfa, PlanId = planId, Product = product, StartOn = Today.AddDays(-20), BillingDay = 1,
+                CustomerId = Alfa, PlanId = planId, ProductId = product, StartOn = Today.AddDays(-20), BillingDay = 1,
                 PaidUntil = Today.AddDays(10), CoveredUntil = Today.AddDays(10), Status = status, IsActive = true
             }));
 
@@ -90,10 +91,10 @@ namespace DS.Platform.Tests.ApiSunat
         }
 
         private static Subscription Sub(Plan plan, SubscriptionStatus status = SubscriptionStatus.Active)
-            => new() { CustomerId = 1, PlanId = plan.Id, Plan = plan, Product = plan.Product, Status = status };
+            => new() { CustomerId = 1, PlanId = plan.Id, Plan = plan, ProductId = plan.ProductId, Status = status };
 
         private static Plan P(int id, string? slug, int? max = null)
-            => new() { Id = id, Product = PlanProduct.ApiSunat, Code = $"P{id}", Name = $"P{id}", ApiPlanSlug = slug, MaxDocumentsPerMonth = max };
+            => new() { Id = id, ProductId = KnownProducts.ApiSunat, Code = $"P{id}", Name = $"P{id}", ApiPlanSlug = slug, MaxDocumentsPerMonth = max };
 
         [Fact]
         public void The_policy_picks_the_highest_current_api_plan_and_ignores_the_rest()
@@ -125,7 +126,7 @@ namespace DS.Platform.Tests.ApiSunat
         [Fact]
         public async Task Linking_a_customer_queues_its_plan_and_the_dispatcher_applies_it_once()
         {
-            await SubscribeAsync(ErpWithApi, PlanProduct.Erp);
+            await SubscribeAsync(ErpWithApi, KnownProducts.Erp);
             var issuerId = (await LinkAsync()).Data;
 
             var queued = Assert.Single(await PlanActionsAsync());
@@ -150,9 +151,9 @@ namespace DS.Platform.Tests.ApiSunat
             // La empresa ya está en "pro" con 1000; el plan pide "pro" con el cupo propio del plan.
             await _database.SeedAsync(db => db.Set<Plan>().Add(new Plan
             {
-                Id = 13, Product = PlanProduct.Erp, Code = "ERP-PRO", Name = "ERP pro", MonthlyPrice = 1m, ApiPlanSlug = "pro"
+                Id = 13, ProductId = KnownProducts.Erp, Code = "ERP-PRO", Name = "ERP pro", MonthlyPrice = 1m, ApiPlanSlug = "pro"
             }));
-            await SubscribeAsync(13, PlanProduct.Erp);
+            await SubscribeAsync(13, KnownProducts.Erp);
             await LinkAsync();
 
             Assert.Empty(await PlanActionsAsync());
@@ -161,14 +162,14 @@ namespace DS.Platform.Tests.ApiSunat
         [Fact]
         public async Task Editing_the_plan_re_adjusts_its_customers_and_replaces_the_pending_change()
         {
-            await SubscribeAsync(ErpWithApi, PlanProduct.Erp);
+            await SubscribeAsync(ErpWithApi, KnownProducts.Erp);
             await LinkAsync();
             await DispatchAsync();
 
             // Se cambia el cupo del plan de 2000 a 3000: el cliente recibe una acción nueva.
             var form = new UpdatePlanRequestDto
             {
-                Id = ErpWithApi, Product = PlanProduct.Erp, Code = "ERP-API", Name = "ERP con API", MonthlyPrice = 400m,
+                Id = ErpWithApi, ProductId = KnownProducts.Erp, Code = "ERP-API", Name = "ERP con API", MonthlyPrice = 400m,
                 ApiPlanSlug = "business", MaxDocumentsPerMonth = 3000
             };
             Assert.True((await SendAsync(uow => new UpdatePlanCommandHandler(uow, _clock, new TestLocalizer())
@@ -194,7 +195,7 @@ namespace DS.Platform.Tests.ApiSunat
         [Fact]
         public async Task A_failed_plan_call_is_retried_and_leaves_the_suspension_untouched()
         {
-            await SubscribeAsync(ErpWithApi, PlanProduct.Erp);
+            await SubscribeAsync(ErpWithApi, KnownProducts.Erp);
             await LinkAsync();
             _api.FailPlanWith = ApiSunatCallResult<ApiTenantInfo>.Fail(503, "No se pudo conectar con la API SUNAT.", true);
 
@@ -207,7 +208,7 @@ namespace DS.Platform.Tests.ApiSunat
         [Fact]
         public async Task A_suspended_customer_keeps_its_plan_and_a_plan_change_does_not_cancel_a_suspension()
         {
-            await SubscribeAsync(ErpWithApi, PlanProduct.Erp, SubscriptionStatus.Suspended);
+            await SubscribeAsync(ErpWithApi, KnownProducts.Erp, SubscriptionStatus.Suspended);
             await LinkAsync();
 
             Assert.Empty(await PlanActionsAsync());   // sin suscripción vigente no se toca el plan
@@ -221,10 +222,10 @@ namespace DS.Platform.Tests.ApiSunat
         {
             await _database.SeedAsync(db => db.Set<Plan>().Add(new Plan
             {
-                Id = 14, Product = PlanProduct.Erp, Code = "ERP-1RUC", Name = "ERP 1 RUC", MonthlyPrice = 1m, ApiPlanSlug = "pro", MaxIssuers = 1
+                Id = 14, ProductId = KnownProducts.Erp, Code = "ERP-1RUC", Name = "ERP 1 RUC", MonthlyPrice = 1m, ApiPlanSlug = "pro", MaxIssuers = 1
             }));
             _api.With(FakeApiSunatAdminClient.Tenant(777, CustomerHandlersTests.RucBeta, "OTRA SAC"));
-            await SubscribeAsync(14, PlanProduct.Erp);
+            await SubscribeAsync(14, KnownProducts.Erp);
 
             Assert.True((await LinkAsync()).Succeeded);
 
@@ -240,9 +241,9 @@ namespace DS.Platform.Tests.ApiSunat
         public void The_issuer_limit_is_the_highest_current_one_and_no_limit_wins()
         {
             Assert.Null(ApiPlanPolicy.IssuerLimit([]));
-            var one = new Plan { Id = 1, Product = PlanProduct.ApiSunat, Code = "A", Name = "A", ApiPlanSlug = "pro", MaxIssuers = 1 };
-            var three = new Plan { Id = 2, Product = PlanProduct.ApiSunat, Code = "B", Name = "B", ApiPlanSlug = "pro", MaxIssuers = 3 };
-            var unlimited = new Plan { Id = 3, Product = PlanProduct.ApiSunat, Code = "C", Name = "C", ApiPlanSlug = "pro" };
+            var one = new Plan { Id = 1, ProductId = KnownProducts.ApiSunat, Code = "A", Name = "A", ApiPlanSlug = "pro", MaxIssuers = 1 };
+            var three = new Plan { Id = 2, ProductId = KnownProducts.ApiSunat, Code = "B", Name = "B", ApiPlanSlug = "pro", MaxIssuers = 3 };
+            var unlimited = new Plan { Id = 3, ProductId = KnownProducts.ApiSunat, Code = "C", Name = "C", ApiPlanSlug = "pro" };
             Assert.Equal(3, ApiPlanPolicy.IssuerLimit([Sub(one), Sub(three)]));
             Assert.Null(ApiPlanPolicy.IssuerLimit([Sub(one), Sub(unlimited)]));
             Assert.Equal(1, ApiPlanPolicy.IssuerLimit([Sub(one), Sub(three, SubscriptionStatus.Suspended)]));
@@ -255,23 +256,24 @@ namespace DS.Platform.Tests.ApiSunat
         [InlineData("enterprise", false)]
         public void The_form_accepts_only_the_api_plans(string slug, bool valid)
         {
-            var dto = new PlanRequestDto { Product = PlanProduct.ApiSunat, Code = "API-X", Name = "API", ApiPlanSlug = slug, MaxDocumentsPerMonth = 100 };
+            var dto = new PlanRequestDto { ProductId = KnownProducts.ApiSunat, Code = "API-X", Name = "API", ApiPlanSlug = slug, MaxDocumentsPerMonth = 100 };
             Assert.Equal(valid, new PlanRequestValidator().Validate(dto).IsValid);
         }
 
         [Fact]
         public void An_api_plan_must_say_which_api_plan_applies_and_an_erp_plan_may_leave_it_empty()
         {
-            var api = new PlanRequestDto { Product = PlanProduct.ApiSunat, Code = "API-X", Name = "API", MaxDocumentsPerMonth = 100 };
-            Assert.False(new PlanRequestValidator().Validate(api).IsValid);
+            var api = new PlanRequestDto { ProductId = KnownProducts.ApiSunat, Code = "API-X", Name = "API", MaxDocumentsPerMonth = 100 };
+            Assert.NotNull(PlanProductRules.Validate(api, KnownProducts.Entity(KnownProducts.ApiSunat)));
 
-            var erp = new PlanRequestDto { Product = PlanProduct.Erp, Code = "ERP-X", Name = "ERP", MaxUsers = 5 };
-            Assert.True(new PlanRequestValidator().Validate(erp).IsValid);
+            var erp = new PlanRequestDto { ProductId = KnownProducts.Erp, Code = "ERP-X", Name = "ERP", MaxUsers = 5 };
+            var erpProduct = KnownProducts.Entity(KnownProducts.Erp);
+            Assert.Null(PlanProductRules.Validate(erp, erpProduct));
             // Los límites de la API en un plan del ERP solo valen si lleva API incluida.
             erp.MaxDocumentsPerMonth = 500;
-            Assert.False(new PlanRequestValidator().Validate(erp).IsValid);
+            Assert.NotNull(PlanProductRules.Validate(erp, erpProduct));
             erp.ApiPlanSlug = "pro";
-            Assert.True(new PlanRequestValidator().Validate(erp).IsValid);
+            Assert.Null(PlanProductRules.Validate(erp, erpProduct));
         }
     }
 }

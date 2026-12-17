@@ -11,7 +11,7 @@ namespace DS.Platform.Application.DTOs.Subscriptions.Response
         public int PlanId { get; set; }
         public string PlanCode { get; set; } = null!;
         public string PlanName { get; set; } = null!;
-        public PlanProduct Product { get; set; }
+        public int ProductId { get; set; }
         public string ProductName { get; set; } = null!;
         public BillingCycle BillingCycle { get; set; }
         public string BillingCycleName { get; set; } = null!;

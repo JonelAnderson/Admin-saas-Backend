@@ -3,7 +3,6 @@ using DS.Platform.Application.Features.Plans.Commands.ChangeState;
 using DS.Platform.Application.Features.Plans.Commands.Create;
 using DS.Platform.Application.Features.Plans.Commands.Delete;
 using DS.Platform.Application.Features.Plans.Commands.Update;
-using DS.Platform.Domain.Enums;
 using FluentValidation;
 
 namespace DS.Platform.Application.Features.Plans.Validators
@@ -18,7 +17,7 @@ namespace DS.Platform.Application.Features.Plans.Validators
 
         public PlanRequestValidator()
         {
-            RuleFor(x => x.Product).IsInEnum().WithMessage("Seleccione el producto del plan (ERP o API SUNAT).");
+            RuleFor(x => x.ProductId).GreaterThan(0).WithMessage("Seleccione el producto del plan.");
             RuleFor(x => x.Code).NotEmpty().MaximumLength(32)
                 .Matches("^[A-Za-z0-9_-]+$").WithMessage("El código solo admite letras, números, guion y guion bajo.");
             RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
@@ -39,24 +38,7 @@ namespace DS.Platform.Application.Features.Plans.Validators
 
             RuleFor(x => x.ApiPlanSlug).Must(s => string.IsNullOrWhiteSpace(s) || ApiPlanSlugs.Contains(s.Trim().ToLowerInvariant()))
                 .WithMessage("El plan de la API SUNAT debe ser free, pro o business.");
-
-            // Los límites del otro producto deben venir vacíos: así el formulario no guarda datos que no se aplican.
-            // Un plan del ERP lleva límites de la API solo si la incluye (indica su plan de la API).
-            When(x => x.Product == PlanProduct.Erp, () =>
-            {
-                RuleFor(x => x.MaxIssuers).Null().When(x => string.IsNullOrWhiteSpace(x.ApiPlanSlug))
-                    .WithMessage("Un plan del ERP sin API SUNAT incluida no lleva límite de empresas emisoras.");
-                RuleFor(x => x.MaxDocumentsPerMonth).Null().When(x => string.IsNullOrWhiteSpace(x.ApiPlanSlug))
-                    .WithMessage("Un plan del ERP sin API SUNAT incluida no lleva límite de comprobantes por mes.");
-            });
-            When(x => x.Product == PlanProduct.ApiSunat, () =>
-            {
-                RuleFor(x => x.ApiPlanSlug).NotEmpty().WithMessage("Indique el plan de la API SUNAT que se aplica (free, pro o business).");
-                RuleFor(x => x.MaxCompanies).Null().WithMessage("Un plan de la API SUNAT no lleva límite de empresas del ERP.");
-                RuleFor(x => x.MaxUsers).Null().WithMessage("Un plan de la API SUNAT no lleva límite de usuarios.");
-                RuleFor(x => x.MaxBranches).Null().WithMessage("Un plan de la API SUNAT no lleva límite de sucursales.");
-                RuleFor(x => x.IncludesAi).Equal(false).WithMessage("La IA solo se incluye en planes del ERP.");
-            });
+            // Lo que cada producto admite (límites, IA, API SUNAT) lo revisa PlanProductRules en el handler: depende del catálogo.
         }
     }
 

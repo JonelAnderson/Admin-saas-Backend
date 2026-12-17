@@ -1,3 +1,4 @@
+using DS.Platform.Application.Mappings.Plans;
 using DS.Platform.Application.Interfaces.Repositories;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Entities.Customers;
@@ -60,7 +61,5 @@ namespace DS.Platform.Application.Features.Notifications.Common
             }
             return queued;
         }
-
-        public static string ProductName(PlanProduct product) => product == PlanProduct.Erp ? "ERP" : "API SUNAT";
     }
 }

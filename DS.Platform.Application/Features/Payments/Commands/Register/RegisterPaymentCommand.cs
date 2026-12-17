@@ -106,14 +106,15 @@ namespace DS.Platform.Application.Features.Payments.Commands.Register
         {
             var customer = await unitOfWork.Customers.GetByIdAsync(subscription.CustomerId);
             var plan = await unitOfWork.Plans.GetByIdAsync(subscription.PlanId);
-            if (customer is null || plan is null)
+            var product = await unitOfWork.Products.GetByIdAsync(subscription.ProductId);
+            if (customer is null || plan is null || product is null)
             {
                 return;
             }
             // El Id del pago aún no existe (se asigna al guardar): la referencia sale de la suscripción y del fin del periodo.
             var reference = $"C{subscription.Id:D4}-{payment.PeriodEnd:yyyyMMdd}";
             var (subject, body) = NoticeTemplates.PaymentReceiptEmail(new PaymentReceipt(
-                reference, customer.BusinessName, customer.Ruc, NotificationOutbox.ProductName(subscription.Product), plan.Name, payment.PaidOn,
+                reference, customer.BusinessName, customer.Ruc, product.Name, plan.Name, payment.PaidOn,
                 payment.Amount, payment.Currency, PaymentPeriodCalculator.MethodName(payment.Method), payment.OperationNumber, payment.Periods,
                 payment.PeriodStart, payment.PeriodEnd, subscription.CoveredUntil));
             var key = $"payment:{subscription.Id}:{payment.PeriodEnd:yyyyMMdd}:{payment.Method}:{payment.OperationNumber ?? payment.PaidOn.ToString("yyyyMMdd")}:{nowUtc.Ticks}";

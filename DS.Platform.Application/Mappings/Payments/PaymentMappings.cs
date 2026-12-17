@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using DS.Platform.Application.DTOs.Payments.Response;
-using DS.Platform.Application.Mappings.Plans;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Enums;
 
@@ -17,8 +16,8 @@ namespace DS.Platform.Application.Mappings.Payments
             CustomerRuc = p.Customer != null ? p.Customer.Ruc : string.Empty,
             CustomerName = p.Customer != null ? p.Customer.BusinessName : string.Empty,
             PlanName = p.Subscription != null && p.Subscription.Plan != null ? p.Subscription.Plan.Name : string.Empty,
-            Product = p.Subscription != null ? p.Subscription.Product : PlanProduct.Erp,
-            ProductName = p.Subscription != null && p.Subscription.Product == PlanProduct.ApiSunat ? PlanMappings.ApiSunatName : PlanMappings.ErpName,
+            ProductId = p.Subscription != null ? p.Subscription.ProductId : 0,
+            ProductName = p.Subscription != null && p.Subscription.Product != null ? p.Subscription.Product.Name : string.Empty,
             PaidOn = p.PaidOn,
             Amount = p.Amount,
             ExpectedAmount = p.ExpectedAmount,

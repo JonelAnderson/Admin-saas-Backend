@@ -1,4 +1,5 @@
 using DS.Platform.Application.DTOs.Plans.Request;
+using DS.Platform.Application.Features.Plans.Common;
 using DS.Platform.Application.Interfaces.Repositories;
 using DS.Platform.Application.Mappings.Plans;
 using DS.Platform.Shared.Localization;
@@ -21,12 +22,27 @@ namespace DS.Platform.Application.Features.Plans.Commands.Create
         {
             var dto = command.PlanRequestDto!;
 
-            if (!await unitOfWork.Plans.IsUniqueCodeAsync(dto.Product, dto.Code, null, cancellationToken))
+            var product = await unitOfWork.Products.GetByIdAsync(dto.ProductId);
+            if (product is null || product.IsDeleted)
+            {
+                return await Result<int>.FailAsync(PlanProductRules.ProductNotFoundMessage);
+            }
+            if (!product.IsActive)
+            {
+                return await Result<int>.FailAsync(PlanProductRules.ProductInactiveMessage);
+            }
+            var rulesError = PlanProductRules.Validate(dto, product);
+            if (rulesError is not null)
+            {
+                return await Result<int>.FailAsync(rulesError);
+            }
+
+            if (!await unitOfWork.Plans.IsUniqueCodeAsync(dto.ProductId, dto.Code, null, cancellationToken))
             {
                 return await Result<int>.FailAsync(DuplicateCodeMessage(dto.Code));
             }
 
-            var plan = dto.ToEntity();
+            var plan = dto.ToEntity(product);
             await unitOfWork.Plans.AddAsync(plan);
             await unitOfWork.Commit(cancellationToken);
 

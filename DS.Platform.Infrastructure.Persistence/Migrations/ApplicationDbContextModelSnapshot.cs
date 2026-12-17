@@ -363,7 +363,7 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("Product")
+                    b.Property<int>("ProductId")
                         .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
@@ -384,11 +384,110 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Product", "Code")
+                    b.HasIndex("ProductId", "Code")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Plans", "Billing");
+                });
+
+            modelBuilder.Entity("DS.Platform.Domain.Entities.Billing.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AllowsAi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ApiMode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BranchesLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("CompaniesLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("HasCoreLimits")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("ManagesInstances")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UsersLabel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("Products", "Billing");
                 });
 
             modelBuilder.Entity("DS.Platform.Domain.Entities.Billing.Subscription", b =>
@@ -463,7 +562,7 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
 
-                    b.Property<int>("Product")
+                    b.Property<int>("ProductId")
                         .HasColumnType("integer");
 
                     b.Property<DateOnly>("StartOn")
@@ -495,7 +594,9 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PlanId");
 
-                    b.HasIndex("CustomerId", "Product")
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("CustomerId", "ProductId")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false AND \"Status\" <> 5");
 
@@ -1817,6 +1918,17 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                     b.Navigation("Subscription");
                 });
 
+            modelBuilder.Entity("DS.Platform.Domain.Entities.Billing.Plan", b =>
+                {
+                    b.HasOne("DS.Platform.Domain.Entities.Billing.Product", "Product")
+                        .WithMany("Plans")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("DS.Platform.Domain.Entities.Billing.Subscription", b =>
                 {
                     b.HasOne("DS.Platform.Domain.Entities.Customers.Customer", "Customer")
@@ -1831,9 +1943,17 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DS.Platform.Domain.Entities.Billing.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Customer");
 
                     b.Navigation("Plan");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("DS.Platform.Domain.Entities.Erp.ErpInstance", b =>
@@ -2062,6 +2182,11 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DS.Platform.Domain.Entities.Billing.Product", b =>
+                {
+                    b.Navigation("Plans");
                 });
 
             modelBuilder.Entity("DS.Platform.Domain.Entities.Customers.Customer", b =>

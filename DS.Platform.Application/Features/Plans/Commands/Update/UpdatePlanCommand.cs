@@ -1,6 +1,7 @@
 using DS.Platform.Application.DTOs.Plans.Request;
 using DS.Platform.Application.Features.ApiSunat.Common;
 using DS.Platform.Application.Features.Plans.Commands.Create;
+using DS.Platform.Application.Features.Plans.Common;
 using DS.Platform.Application.Interfaces.Repositories;
 using DS.Platform.Application.Interfaces.Services;
 using DS.Platform.Application.Mappings.Plans;
@@ -33,18 +34,34 @@ namespace DS.Platform.Application.Features.Plans.Commands.Update
                 return await Result<int>.FailAsync(localizer["MessageQueryEmpty"]);
             }
 
-            if (!await unitOfWork.Plans.IsUniqueCodeAsync(dto.Product, dto.Code, dto.Id, cancellationToken))
+            var product = await unitOfWork.Products.GetByIdAsync(dto.ProductId);
+            if (product is null || product.IsDeleted)
+            {
+                return await Result<int>.FailAsync(PlanProductRules.ProductNotFoundMessage);
+            }
+            // Un producto inactivo ya no recibe planes, pero los que tiene se siguen editando.
+            if (!product.IsActive && dto.ProductId != plan.ProductId)
+            {
+                return await Result<int>.FailAsync(PlanProductRules.ProductInactiveMessage);
+            }
+            var rulesError = PlanProductRules.Validate(dto, product);
+            if (rulesError is not null)
+            {
+                return await Result<int>.FailAsync(rulesError);
+            }
+
+            if (!await unitOfWork.Plans.IsUniqueCodeAsync(dto.ProductId, dto.Code, dto.Id, cancellationToken))
             {
                 return await Result<int>.FailAsync(CreatePlanCommandHandler.DuplicateCodeMessage(dto.Code));
             }
 
             // Un plan en uso no cambia de producto: sus suscripciones quedarían con límites de otro producto.
-            if (dto.Product != plan.Product && await unitOfWork.Subscriptions.PlanHasOpenAsync(plan.Id, cancellationToken))
+            if (dto.ProductId != plan.ProductId && await unitOfWork.Subscriptions.PlanHasOpenAsync(plan.Id, cancellationToken))
             {
                 return await Result<int>.FailAsync(ProductInUseMessage);
             }
 
-            dto.ApplyTo(plan);
+            dto.ApplyTo(plan, product);
 
             await unitOfWork.Plans.UpdateAsync(plan);
 

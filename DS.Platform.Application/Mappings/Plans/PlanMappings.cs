@@ -14,14 +14,15 @@ namespace DS.Platform.Application.Mappings.Plans
     /// </summary>
     public static class PlanMappings
     {
-        public const string ErpName = "ERP";
-        public const string ApiSunatName = "API SUNAT";
-
         public static readonly Expression<Func<Plan, PlanResponseDto>> ToResponse = p => new PlanResponseDto
         {
             Id = p.Id,
-            Product = p.Product,
-            ProductName = p.Product == PlanProduct.Erp ? ErpName : ApiSunatName,
+            ProductId = p.ProductId,
+            ProductName = p.Product != null ? p.Product.Name : string.Empty,
+            HasCoreLimits = p.Product != null && p.Product.HasCoreLimits,
+            CompaniesLabel = p.Product != null ? p.Product.CompaniesLabel : "Empresas",
+            UsersLabel = p.Product != null ? p.Product.UsersLabel : "Usuarios",
+            BranchesLabel = p.Product != null ? p.Product.BranchesLabel : "Sucursales",
             Code = p.Code,
             Name = p.Name,
             Description = p.Description,
@@ -43,7 +44,7 @@ namespace DS.Platform.Application.Mappings.Plans
         public static readonly Expression<Func<Plan, PlanSelectResponseDto>> ToSelect = p => new PlanSelectResponseDto
         {
             Id = p.Id,
-            Product = p.Product,
+            ProductId = p.ProductId,
             Code = p.Code,
             Name = p.Name,
             MonthlyPrice = p.MonthlyPrice,
@@ -53,24 +54,25 @@ namespace DS.Platform.Application.Mappings.Plans
         /// <summary>Códigos en mayúsculas y sin espacios alrededor: así se comparan y se guardan.</summary>
         public static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
 
-        /// <summary>Plan nuevo con los datos del formulario.</summary>
-        public static Plan ToEntity(this PlanRequestDto dto)
+        /// <summary>Plan nuevo con los datos del formulario; <paramref name="product"/> es el producto elegido (dicta qué límites se guardan).</summary>
+        public static Plan ToEntity(this PlanRequestDto dto, Product product)
         {
-            var plan = new Plan { Product = dto.Product, Code = NormalizeCode(dto.Code), Name = dto.Name.Trim() };
-            CopyEditable(dto, plan);
+            var plan = new Plan { ProductId = product.Id, Product = product, Code = NormalizeCode(dto.Code), Name = dto.Name.Trim() };
+            CopyEditable(dto, plan, product);
             return plan;
         }
 
         /// <summary>Copia los datos editables del formulario al plan (no toca id, estado ni auditoría).</summary>
-        public static void ApplyTo(this PlanRequestDto dto, Plan plan)
+        public static void ApplyTo(this PlanRequestDto dto, Plan plan, Product product)
         {
-            plan.Product = dto.Product;
+            plan.ProductId = product.Id;
+            plan.Product = product;
             plan.Code = NormalizeCode(dto.Code);
             plan.Name = dto.Name.Trim();
-            CopyEditable(dto, plan);
+            CopyEditable(dto, plan, product);
         }
 
-        private static void CopyEditable(PlanRequestDto dto, Plan plan)
+        private static void CopyEditable(PlanRequestDto dto, Plan plan, Product product)
         {
             plan.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
             plan.MonthlyPrice = dto.MonthlyPrice;
@@ -79,14 +81,15 @@ namespace DS.Platform.Application.Mappings.Plans
             plan.TrialDays = dto.TrialDays;
             plan.SortOrder = dto.SortOrder;
 
-            var isErp = dto.Product == PlanProduct.Erp;
-            plan.MaxCompanies = isErp ? dto.MaxCompanies : null;
-            plan.MaxUsers = isErp ? dto.MaxUsers : null;
-            plan.MaxBranches = isErp ? dto.MaxBranches : null;
-            plan.IncludesAi = isErp && dto.IncludesAi;
-            // La API SUNAT: siempre en un plan de la API; en uno del ERP solo si la lleva incluida (plan de la API indicado).
-            plan.ApiPlanSlug = string.IsNullOrWhiteSpace(dto.ApiPlanSlug) ? null : dto.ApiPlanSlug.Trim().ToLowerInvariant();
-            var hasApi = !isErp || plan.ApiPlanSlug is not null;
+            var coreLimits = product.HasCoreLimits;
+            plan.MaxCompanies = coreLimits ? dto.MaxCompanies : null;
+            plan.MaxUsers = coreLimits ? dto.MaxUsers : null;
+            plan.MaxBranches = coreLimits ? dto.MaxBranches : null;
+            plan.IncludesAi = product.AllowsAi && dto.IncludesAi;
+            // La API SUNAT: el producto sin API no la lleva; el producto de la API siempre; los demás solo si la incluyen (plan de la API indicado).
+            plan.ApiPlanSlug = product.ApiMode == ProductApiMode.None || string.IsNullOrWhiteSpace(dto.ApiPlanSlug)
+                ? null : dto.ApiPlanSlug.Trim().ToLowerInvariant();
+            var hasApi = product.ApiMode == ProductApiMode.Own || plan.ApiPlanSlug is not null;
             plan.MaxIssuers = hasApi ? dto.MaxIssuers : null;
             plan.MaxDocumentsPerMonth = hasApi ? dto.MaxDocumentsPerMonth : null;
         }

@@ -140,10 +140,10 @@ namespace DS.Platform.Tests.Deployments
             _database.SeedAsync(db =>
             {
                 db.Set<Customer>().Add(new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" });
-                db.Set<Plan>().Add(new Plan { Id = ErpPlan, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
+                db.Set<Plan>().Add(new Plan { Id = ErpPlan, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
                 db.Set<Subscription>().Add(new Subscription
                 {
-                    CustomerId = Alfa, PlanId = ErpPlan, Product = PlanProduct.Erp, StartOn = Today.AddDays(-10), BillingDay = 1, GraceDays = 5,
+                    CustomerId = Alfa, PlanId = ErpPlan, ProductId = KnownProducts.Erp, StartOn = Today.AddDays(-10), BillingDay = 1, GraceDays = 5,
                     Price = 350m, PaidUntil = Today.AddDays(20), CoveredUntil = Today.AddDays(20), Status = SubscriptionStatus.Active, IsActive = true
                 });
                 db.Set<ErpInstance>().Add(new ErpInstance

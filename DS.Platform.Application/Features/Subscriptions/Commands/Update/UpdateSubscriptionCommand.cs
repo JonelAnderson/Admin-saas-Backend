@@ -47,7 +47,7 @@ namespace DS.Platform.Application.Features.Subscriptions.Commands.Update
                 {
                     return await Result<int>.FailAsync(CreateSubscriptionCommandHandler.PlanInactiveMessage);
                 }
-                if (plan.Product != subscription.Product)
+                if (plan.ProductId != subscription.ProductId)
                 {
                     return await Result<int>.FailAsync(OtherProductMessage);
                 }

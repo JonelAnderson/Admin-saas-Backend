@@ -50,7 +50,7 @@ namespace DS.Platform.Tests.ApiSunat
                 db.Set<Customer>().AddRange(
                     new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" },
                     new Customer { Id = Beta, Ruc = CustomerHandlersTests.RucBeta, BusinessName = "BETA SAC" });
-                db.Set<Plan>().Add(new Plan { Id = ErpBasic, Product = PlanProduct.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m, TrialDays = 14 });
+                db.Set<Plan>().Add(new Plan { Id = ErpBasic, ProductId = KnownProducts.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m, TrialDays = 14 });
             }).GetAwaiter().GetResult();
         }
 
@@ -67,7 +67,7 @@ namespace DS.Platform.Tests.ApiSunat
             {
                 var s = new Subscription
                 {
-                    CustomerId = customer, PlanId = ErpBasic, Product = PlanProduct.Erp, StartOn = Today.AddDays(-20), BillingDay = 1,
+                    CustomerId = customer, PlanId = ErpBasic, ProductId = KnownProducts.Erp, StartOn = Today.AddDays(-20), BillingDay = 1,
                     PaidUntil = paidUntil ?? Today.AddDays(10), CoveredUntil = paidUntil ?? Today.AddDays(10), Status = status, IsActive = true
                 };
                 db.Set<Subscription>().Add(s);
@@ -122,7 +122,7 @@ namespace DS.Platform.Tests.ApiSunat
         [Fact]
         public void The_policy_suspends_only_when_the_customer_has_subscriptions_and_none_is_current()
         {
-            static Subscription Sub(SubscriptionStatus s) => new() { CustomerId = 1, PlanId = 1, Product = PlanProduct.Erp, Status = s };
+            static Subscription Sub(SubscriptionStatus s) => new() { CustomerId = 1, PlanId = 1, ProductId = KnownProducts.Erp, Status = s };
 
             Assert.Null(ApiAccessPolicy.ShouldSuspend([]));
             Assert.False(ApiAccessPolicy.ShouldSuspend([Sub(SubscriptionStatus.Trial)]));

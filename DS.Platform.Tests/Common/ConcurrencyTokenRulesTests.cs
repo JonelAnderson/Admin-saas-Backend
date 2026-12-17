@@ -17,6 +17,7 @@ namespace DS.Platform.Tests.Common
     {
         [Theory]
         [InlineData(typeof(Plan))]
+        [InlineData(typeof(Product))]
         [InlineData(typeof(Customer))]
         [InlineData(typeof(Subscription))]
         [InlineData(typeof(Payment))]

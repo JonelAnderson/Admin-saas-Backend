@@ -1,3 +1,4 @@
+using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Infrastructure.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -11,6 +12,14 @@ namespace DS.Platform.Tests.Support
     public sealed class TestDatabase
     {
         private readonly string _name = $"erp-tests-{Guid.NewGuid():N}";
+
+        /// <summary>Cada base nace con el catálogo de productos que siembra la migración (ERP, API SUNAT, Académico, Transporte).</summary>
+        public TestDatabase()
+        {
+            using var db = CreateContext(TestCurrentUserService.NoContext());
+            db.Set<Product>().AddRange(KnownProducts.All());
+            db.SaveChanges();
+        }
 
         public ApplicationDbContext CreateContext(TestCurrentUserService currentUser)
         {

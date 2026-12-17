@@ -85,7 +85,7 @@ DECLARE
     v_super_role text;
     staff text[] := ARRAY['/private/home', '/private/help'];
     commercial text[] := ARRAY['/private/billing/customers', '/private/billing/subscriptions', '/private/billing/payments',
-                               '/private/billing/plans', '/private/billing/notifications'];
+                               '/private/billing/plans', '/private/billing/products', '/private/billing/notifications'];
     integrations text[] := ARRAY['/private/api-sunat/issuers', '/private/api-sunat/remote-actions', '/private/api-sunat/portal', '/private/erp/instances', '/private/erp/deployments', '/private/erp/api-credentials'];
 BEGIN
     SELECT "Id" INTO v_super_role FROM "Identity"."Roles" WHERE "Name" = 'SuperAdmin';
@@ -103,7 +103,8 @@ BEGIN
     PERFORM pg_temp.erp_menu(g, 'item', 'Suscripciones', 'feather icon-repeat', '/private/billing/subscriptions', 2);
     PERFORM pg_temp.erp_menu(g, 'item', 'Pagos', 'feather icon-dollar-sign', '/private/billing/payments', 3);
     PERFORM pg_temp.erp_menu(g, 'item', 'Planes', 'feather icon-layers', '/private/billing/plans', 4);
-    PERFORM pg_temp.erp_menu(g, 'item', 'Avisos', 'feather icon-mail', '/private/billing/notifications', 5);
+    PERFORM pg_temp.erp_menu(g, 'item', 'Productos', 'feather icon-box', '/private/billing/products', 5);
+    PERFORM pg_temp.erp_menu(g, 'item', 'Avisos', 'feather icon-mail', '/private/billing/notifications', 6);
 
     -- ---------------------------------------------------------------- 3 ERP (fase C4)
     g := pg_temp.erp_menu(NULL, 'group', 'ERP', 'feather icon-server', NULL, 3);

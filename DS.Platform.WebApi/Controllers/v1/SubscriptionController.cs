@@ -21,10 +21,10 @@ namespace DS.Platform.WebApi.Controllers.v1
         [Authorize(Policy = Permissions.Subscriptions.View)]
         [HttpGet]
         public async Task<IActionResult> Get([FromQuery] BaseFiltersRequest baseFiltersRequest, [FromQuery] int? customerId,
-            [FromQuery] int? planId, [FromQuery] PlanProduct? product, [FromQuery] SubscriptionStatus? status)
+            [FromQuery] int? planId, [FromQuery] int? productId, [FromQuery] SubscriptionStatus? status)
             => Ok(await _mediator.Send(new GetAllSubscriptionsPagedQuery
             {
-                BaseFiltersRequest = baseFiltersRequest, CustomerId = customerId, PlanId = planId, Product = product, Status = status
+                BaseFiltersRequest = baseFiltersRequest, CustomerId = customerId, PlanId = planId, ProductId = productId, Status = status
             }));
 
         [Authorize(Policy = Permissions.Subscriptions.View)]

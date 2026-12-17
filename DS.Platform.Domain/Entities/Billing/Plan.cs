@@ -4,12 +4,12 @@ using DS.Platform.Domain.Enums;
 namespace DS.Platform.Domain.Entities.Billing
 {
     /// <summary>
-    /// Plan comercial de un producto (ERP o API SUNAT). Los límites que no aplican al producto quedan en null, y null en un
+    /// Plan comercial de un producto (<see cref="Product"/>: ERP, Académico, Transporte, API SUNAT…). Los límites que no aplican al producto quedan en null, y null en un
     /// límite que sí aplica significa "sin límite". Lo usarán las suscripciones (fase C2): un plan con suscripciones no se borra.
     /// </summary>
     public class Plan : AuditableEntity<int>, IConcurrencyChecked
     {
-        public required PlanProduct Product { get; set; }
+        public required int ProductId { get; set; }
         /// <summary>Identificador corto (mayúsculas, números, guion), único por producto: ERP-BASICO, API-1000…</summary>
         public required string Code { get; set; }
         public required string Name { get; set; }
@@ -40,5 +40,7 @@ namespace DS.Platform.Domain.Entities.Billing
         /// <summary>Empresas emisoras (RUC) del cliente.</summary>
         public int? MaxIssuers { get; set; }
         public int? MaxDocumentsPerMonth { get; set; }
+
+        public virtual Product? Product { get; set; }
     }
 }

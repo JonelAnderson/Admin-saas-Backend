@@ -34,7 +34,7 @@ namespace DS.Platform.Application.Features.Instances.Common
 
         public static LicenseState Build(IReadOnlyCollection<Subscription> customerSubscriptions, DateOnly today)
         {
-            var erp = customerSubscriptions.Where(s => !s.IsDeleted && s.Product == PlanProduct.Erp).ToList();
+            var erp = customerSubscriptions.Where(s => !s.IsDeleted && s.Product is { ManagesInstances: true }).ToList();
             var current = erp.Where(s => s.Status != SubscriptionStatus.Cancelled).OrderByDescending(s => s.Id).FirstOrDefault();
             if (current is null)
             {

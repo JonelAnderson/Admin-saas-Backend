@@ -34,10 +34,10 @@ namespace DS.Platform.Infrastructure.Persistence.Repositories.Subscriptions
             {
                 query = query.Where(x => x.PlanId == filter.PlanId.Value);
             }
-            if (filter.Product.HasValue)
+            if (filter.ProductId.HasValue)
             {
-                var product = filter.Product.Value;
-                query = query.Where(x => x.Product == product);
+                var productId = filter.ProductId.Value;
+                query = query.Where(x => x.ProductId == productId);
             }
             if (filter.Status.HasValue)
             {
@@ -68,14 +68,14 @@ namespace DS.Platform.Infrastructure.Persistence.Repositories.Subscriptions
                 .Select(SubscriptionMappings.ToResponse)
                 .FirstOrDefaultAsync(cancellationToken);
 
-        public Task<bool> HasOpenAsync(int customerId, PlanProduct product, int? excludeId, CancellationToken cancellationToken)
-            => _subscriptions.AnyAsync(x => !x.IsDeleted && x.CustomerId == customerId && x.Product == product
+        public Task<bool> HasOpenAsync(int customerId, int productId, int? excludeId, CancellationToken cancellationToken)
+            => _subscriptions.AnyAsync(x => !x.IsDeleted && x.CustomerId == customerId && x.ProductId == productId
                                             && x.Status != SubscriptionStatus.Cancelled
                                             && (excludeId == null || x.Id != excludeId), cancellationToken);
 
         // Incluye las borradas a propósito: la prueba gratuita se da una sola vez por cliente y producto.
-        public Task<bool> EverSubscribedIncludingDeletedAsync(int customerId, PlanProduct product, CancellationToken cancellationToken)
-            => _subscriptions.AnyAsync(x => x.CustomerId == customerId && x.Product == product, cancellationToken);
+        public Task<bool> EverSubscribedIncludingDeletedAsync(int customerId, int productId, CancellationToken cancellationToken)
+            => _subscriptions.AnyAsync(x => x.CustomerId == customerId && x.ProductId == productId, cancellationToken);
 
         public Task<bool> CustomerHasOpenAsync(int customerId, CancellationToken cancellationToken)
             => _subscriptions.AnyAsync(x => !x.IsDeleted && x.CustomerId == customerId && x.Status != SubscriptionStatus.Cancelled,
@@ -86,20 +86,20 @@ namespace DS.Platform.Infrastructure.Persistence.Repositories.Subscriptions
                 cancellationToken);
 
         public Task<List<Subscription>> GetErpWithPlanByCustomerAsync(int customerId, CancellationToken cancellationToken)
-            => _subscriptions.AsNoTracking().Include(x => x.Plan)
-                .Where(x => !x.IsDeleted && x.CustomerId == customerId && x.Product == PlanProduct.Erp)
+            => _subscriptions.AsNoTracking().Include(x => x.Plan).Include(x => x.Product)
+                .Where(x => !x.IsDeleted && x.CustomerId == customerId && x.Product!.ManagesInstances)
                 .ToListAsync(cancellationToken);
 
         public Task<List<Subscription>> GetErpByCustomersAsync(IReadOnlyCollection<int> customerIds, CancellationToken cancellationToken)
         {
             var ids = customerIds.ToList();
-            return _subscriptions.AsNoTracking()
-                .Where(x => !x.IsDeleted && x.Product == PlanProduct.Erp && ids.Contains(x.CustomerId))
+            return _subscriptions.AsNoTracking().Include(x => x.Product)
+                .Where(x => !x.IsDeleted && x.Product!.ManagesInstances && ids.Contains(x.CustomerId))
                 .ToListAsync(cancellationToken);
         }
 
         public Task<List<Subscription>> GetByCustomerAsync(int customerId, CancellationToken cancellationToken)
-            => _subscriptions.Include(x => x.Plan).Where(x => !x.IsDeleted && x.CustomerId == customerId).OrderBy(x => x.Id).ToListAsync(cancellationToken);
+            => _subscriptions.Include(x => x.Plan).Include(x => x.Product).Where(x => !x.IsDeleted && x.CustomerId == customerId).OrderBy(x => x.Id).ToListAsync(cancellationToken);
 
         public Task<List<int>> GetCustomerIdsByPlanAsync(int planId, CancellationToken cancellationToken)
             => _subscriptions.AsNoTracking().Where(x => !x.IsDeleted && x.PlanId == planId && x.Status != SubscriptionStatus.Cancelled)

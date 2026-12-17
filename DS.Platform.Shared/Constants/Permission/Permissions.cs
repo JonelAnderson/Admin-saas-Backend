@@ -102,6 +102,19 @@ namespace DS.Platform.Shared.Constants.Permission
             public const string Delete = "Permissions.Plans.Delete";
         }
 
+        /// <summary>Catálogo de productos: las plataformas que se venden con planes (ERP, Académico, Transporte, API SUNAT…).</summary>
+        [DisplayName("Products")]
+        [Description("Products Permissions")]
+        public static class Products
+        {
+            public const string Menu = "Permissions.Products.Menu";
+            public const string View = "Permissions.Products.View";
+            public const string Create = "Permissions.Products.Create";
+            public const string Edit = "Permissions.Products.Edit";
+            public const string ChangeState = "Permissions.Products.ChangeState";
+            public const string Delete = "Permissions.Products.Delete";
+        }
+
         /// <summary>Clientes de la plataforma (quien contrata el ERP y / o la API SUNAT).</summary>
         [DisplayName("Customers")]
         [Description("Customers Permissions")]

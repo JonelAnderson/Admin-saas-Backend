@@ -5,7 +5,6 @@ using DS.Platform.Application.Features.Plans.Commands.Update;
 using DS.Platform.Application.Features.Plans.Queries.GetAllPaged;
 using DS.Platform.Application.Features.Plans.Queries.GetById;
 using DS.Platform.Application.Features.Plans.Queries.GetSelect;
-using DS.Platform.Domain.Enums;
 using DS.Platform.Shared.Commons.Bases.Request;
 using DS.Platform.Shared.Constants.Permission;
 using Microsoft.AspNetCore.Authorization;
@@ -14,22 +13,22 @@ using System.Threading.Tasks;
 
 namespace DS.Platform.WebApi.Controllers.v1
 {
-    /// <summary>Planes comerciales del ERP y de la API SUNAT (módulo de referencia de la consola).</summary>
+    /// <summary>Planes comerciales de cada producto del catálogo (ERP, Académico, Transporte, API SUNAT…).</summary>
     public class PlanController : BaseApiController<PlanController>
     {
         [Authorize(Policy = Permissions.Plans.View)]
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] BaseFiltersRequest baseFiltersRequest, [FromQuery] PlanProduct? product)
+        public async Task<IActionResult> Get([FromQuery] BaseFiltersRequest baseFiltersRequest, [FromQuery] int? productId)
         {
-            var response = await _mediator.Send(new GetAllPlansPagedQuery { BaseFiltersRequest = baseFiltersRequest, Product = product });
+            var response = await _mediator.Send(new GetAllPlansPagedQuery { BaseFiltersRequest = baseFiltersRequest, ProductId = productId });
             return Ok(response);
         }
 
         [Authorize(Policy = Permissions.Plans.View)]
         [HttpGet("GetSelect")]
-        public async Task<IActionResult> GetSelect([FromQuery] PlanProduct? product)
+        public async Task<IActionResult> GetSelect([FromQuery] int? productId)
         {
-            var response = await _mediator.Send(new GetPlanSelectQuery { Product = product });
+            var response = await _mediator.Send(new GetPlanSelectQuery { ProductId = productId });
             return Ok(response);
         }
 

@@ -1,6 +1,7 @@
 using DS.Platform.Application.Extensions;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Enums;
+using DS.Platform.Tests.Support;
 using DS.Platform.Shared.Commons.Bases.Request;
 
 namespace DS.Platform.Tests.Common
@@ -11,7 +12,7 @@ namespace DS.Platform.Tests.Common
         // Ids 1..25 stored out of order, as a database may return them.
         private static IQueryable<Plan> Source()
             => new[] { 7, 25, 3, 18, 1, 12, 22, 9, 15, 4, 20, 11, 2, 24, 6, 17, 13, 8, 23, 5, 19, 10, 21, 14, 16 }
-                .Select(id => new Plan { Id = id, Product = PlanProduct.Erp, Code = $"P{id}", Name = $"S{id}" })
+                .Select(id => new Plan { Id = id, ProductId = KnownProducts.Erp, Code = $"P{id}", Name = $"S{id}" })
                 .AsQueryable();
 
         private static int[] Ids(IQueryable<Plan> q) => q.Select(x => x.Id).ToArray();
