@@ -34,15 +34,15 @@ namespace DS.Platform.Tests.Notifications
             db.Set<Customer>().AddRange(
                 new Customer { Id = 1, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" },
                 new Customer { Id = 2, Ruc = CustomerHandlersTests.RucBeta, BusinessName = "BETA SAC" });
-            db.Set<Plan>().Add(new Plan { Id = 10, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
+            db.Set<Plan>().Add(new Plan { Id = 10, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
             db.Set<Subscription>().AddRange(
                 // vence en 3 días → "esta semana"
-                new Subscription { Id = 1, CustomerId = 1, PlanId = 10, Product = PlanProduct.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(3), IsActive = true },
+                new Subscription { Id = 1, CustomerId = 1, PlanId = 10, ProductId = KnownProducts.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(3), IsActive = true },
                 // vence en 20 días → no sale
-                new Subscription { Id = 2, CustomerId = 2, PlanId = 10, Product = PlanProduct.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(20), IsActive = true },
+                new Subscription { Id = 2, CustomerId = 2, PlanId = 10, ProductId = KnownProducts.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(20), IsActive = true },
                 // en gracia y se suspende en 2 días → sale como "Se suspende"
-                new Subscription { Id = 3, CustomerId = 2, PlanId = 10, Product = PlanProduct.ApiSunat, Status = SubscriptionStatus.Grace, CoveredUntil = Today.AddDays(-4), SuspendOn = Today.AddDays(2), IsActive = true },
-                new Subscription { Id = 4, CustomerId = 1, PlanId = 10, Product = PlanProduct.ApiSunat, Status = SubscriptionStatus.Suspended, CoveredUntil = Today.AddDays(-40), IsActive = true });
+                new Subscription { Id = 3, CustomerId = 2, PlanId = 10, ProductId = KnownProducts.ApiSunat, Status = SubscriptionStatus.Grace, CoveredUntil = Today.AddDays(-4), SuspendOn = Today.AddDays(2), IsActive = true },
+                new Subscription { Id = 4, CustomerId = 1, PlanId = 10, ProductId = KnownProducts.ApiSunat, Status = SubscriptionStatus.Suspended, CoveredUntil = Today.AddDays(-40), IsActive = true });
             db.Set<Payment>().AddRange(
                 new Payment { Id = 1, SubscriptionId = 1, CustomerId = 1, PaidOn = new DateOnly(2026, 11, 2), Amount = 350m, Currency = "PEN" },
                 new Payment { Id = 2, SubscriptionId = 2, CustomerId = 2, PaidOn = new DateOnly(2026, 11, 9), Amount = 100m, Currency = "PEN" },

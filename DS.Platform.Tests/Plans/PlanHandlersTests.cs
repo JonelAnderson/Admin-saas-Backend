@@ -6,6 +6,7 @@ using DS.Platform.Application.Features.Plans.Commands.Update;
 using DS.Platform.Application.Features.Plans.Queries.GetAllPaged;
 using DS.Platform.Application.Features.Plans.Queries.GetById;
 using DS.Platform.Application.Features.Plans.Queries.GetSelect;
+using DS.Platform.Application.Features.Plans.Common;
 using DS.Platform.Application.Features.Plans.Validators;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Enums;
@@ -26,13 +27,13 @@ namespace DS.Platform.Tests.Plans
 
         private static PlanRequestDto Erp(string code = "erp-basico", string name = "ERP Básico") => new()
         {
-            Product = PlanProduct.Erp, Code = code, Name = name, MonthlyPrice = 350m, YearlyPrice = 3500m, Currency = "pen",
+            ProductId = KnownProducts.Erp, Code = code, Name = name, MonthlyPrice = 350m, YearlyPrice = 3500m, Currency = "pen",
             TrialDays = 14, MaxCompanies = 1, MaxUsers = 10, MaxBranches = 2, IncludesAi = true
         };
 
         private static PlanRequestDto Api(string code = "API-1000") => new()
         {
-            Product = PlanProduct.ApiSunat, Code = code, Name = "API 1000", MonthlyPrice = 60m, ApiPlanSlug = "pro", MaxIssuers = 1, MaxDocumentsPerMonth = 1000
+            ProductId = KnownProducts.ApiSunat, Code = code, Name = "API 1000", MonthlyPrice = 60m, ApiPlanSlug = "pro", MaxIssuers = 1, MaxDocumentsPerMonth = 1000
         };
 
         private async Task<int> CreateAsync(PlanRequestDto dto)
@@ -76,8 +77,8 @@ namespace DS.Platform.Tests.Plans
             var id = await CreateAsync(Erp());
             var form = new UpdatePlanRequestDto
             {
-                Id = id, Product = PlanProduct.ApiSunat, Code = "API-5000", Name = "API 5000", MonthlyPrice = 150m,
-                MaxIssuers = 3, MaxDocumentsPerMonth = 5000
+                Id = id, ProductId = KnownProducts.ApiSunat, Code = "API-5000", Name = "API 5000", MonthlyPrice = 150m,
+                ApiPlanSlug = "pro", MaxIssuers = 3, MaxDocumentsPerMonth = 5000
             };
 
             await using (var db = _database.CreateContext(_user))
@@ -89,7 +90,7 @@ namespace DS.Platform.Tests.Plans
 
             await using var check = _database.CreateContext(_user);
             var plan = await check.Set<Plan>().SingleAsync(p => p.Id == id);
-            Assert.Equal((PlanProduct.ApiSunat, "API-5000", 3, 5000), (plan.Product, plan.Code, plan.MaxIssuers, plan.MaxDocumentsPerMonth));
+            Assert.Equal((KnownProducts.ApiSunat, "API-5000", 3, 5000), (plan.ProductId, plan.Code, plan.MaxIssuers, plan.MaxDocumentsPerMonth));
             Assert.Equal((null, null, null, false), (plan.MaxCompanies, plan.MaxUsers, plan.MaxBranches, plan.IncludesAi));
             Assert.Equal("admin", plan.LastModifiedBy);
         }
@@ -109,7 +110,7 @@ namespace DS.Platform.Tests.Plans
             Assert.Equal(3, all.TotalRecords);
             Assert.Equal(["ERP", "ERP", "API SUNAT"], all.Data.Select(p => p.ProductName));
 
-            var onlyApi = await handler.Handle(new GetAllPlansPagedQuery { Product = PlanProduct.ApiSunat }, CancellationToken.None);
+            var onlyApi = await handler.Handle(new GetAllPlansPagedQuery { ProductId = KnownProducts.ApiSunat }, CancellationToken.None);
             Assert.Equal(["API-2"], onlyApi.Data.Select(p => p.Code));
 
             var page2 = await handler.Handle(new GetAllPlansPagedQuery
@@ -118,6 +119,69 @@ namespace DS.Platform.Tests.Plans
             }, CancellationToken.None);
             Assert.Equal(["API-2"], page2.Data.Select(p => p.Code));
             Assert.Equal(3, page2.TotalRecords);
+        }
+
+        private static PlanRequestDto Of(int product, string code, string name = "Plan") => new()
+        {
+            ProductId = product, Code = code, Name = name, MonthlyPrice = 100m, Currency = "PEN", MaxCompanies = 1, MaxUsers = 8, MaxBranches = 3
+        };
+
+        [Fact]
+        public async Task Plans_are_grouped_by_category_in_the_order_erp_academic_transport_api_sunat()
+        {
+            await CreateAsync(Api("API-1"));
+            await CreateAsync(Of(KnownProducts.Transport, "TRA-1", "Transporte básico"));
+            await CreateAsync(Of(KnownProducts.Academic, "ACA-1", "Académico básico"));
+            await CreateAsync(Erp("ERP-1"));
+            await CreateAsync(Of(KnownProducts.Transport, "TRA-0", "Transporte inicial"));
+
+            await using var db = _database.CreateContext(_user);
+            var handler = new GetAllPlansPagedQueryHandler(HandlerKit.UnitOfWork(db, _user), new TestLocalizer());
+
+            var all = await handler.Handle(new GetAllPlansPagedQuery { BaseFiltersRequest = new BaseFiltersRequest { NumRecordsPage = 50 } }, CancellationToken.None);
+            Assert.Equal(["ERP-1", "ACA-1", "TRA-1", "TRA-0", "API-1"], all.Data.Select(p => p.Code));
+            Assert.Equal(["ERP", "Académico", "Transporte", "Transporte", "API SUNAT"], all.Data.Select(p => p.ProductName));
+
+            var transport = await handler.Handle(new GetAllPlansPagedQuery { ProductId = KnownProducts.Transport }, CancellationToken.None);
+            Assert.Equal(["TRA-1", "TRA-0"], transport.Data.Select(p => p.Code));
+
+            // El combo de suscripciones sigue el mismo orden y filtra por producto
+            var select = await new GetPlanSelectQueryHandler(HandlerKit.UnitOfWork(db, _user))
+                .Handle(new GetPlanSelectQuery(), CancellationToken.None);
+            Assert.Equal(["ERP-1", "ACA-1", "TRA-1", "TRA-0", "API-1"], select.Data.Select(p => p.Code));
+        }
+
+        [Fact]
+        public async Task Academic_and_transport_plans_keep_the_core_limits_but_not_the_ai()
+        {
+            var academic = Of(KnownProducts.Academic, "ACA-1");
+            var id = await CreateAsync(academic);
+            await using (var db = _database.CreateContext(_user))
+            {
+                var plan = await db.Set<Plan>().SingleAsync(p => p.Id == id);
+                Assert.Equal((1, 8, 3, false), (plan.MaxCompanies, plan.MaxUsers, plan.MaxBranches, plan.IncludesAi));
+                Assert.Null(plan.MaxIssuers);
+            }
+
+            academic.Code = "ACA-IA";
+            academic.IncludesAi = true;
+            Assert.NotNull(PlanProductRules.Validate(academic, KnownProducts.Entity(KnownProducts.Academic)));
+
+            // Con la API SUNAT incluida lleva sus límites, igual que un plan del ERP
+            var withApi = Of(KnownProducts.Transport, "TRA-API");
+            withApi.ApiPlanSlug = "pro";
+            withApi.MaxIssuers = 1;
+            withApi.MaxDocumentsPerMonth = 500;
+            Assert.Null(PlanProductRules.Validate(withApi, KnownProducts.Entity(KnownProducts.Transport)));
+            var apiId = await CreateAsync(withApi);
+            await using var db2 = _database.CreateContext(_user);
+            var saved = await db2.Set<Plan>().SingleAsync(p => p.Id == apiId);
+            Assert.Equal((1, 500), (saved.MaxIssuers, saved.MaxDocumentsPerMonth));
+
+            // Sin API incluida no lleva límites de emisión
+            var withoutApi = Of(KnownProducts.Transport, "TRA-NOAPI");
+            withoutApi.MaxIssuers = 2;
+            Assert.NotNull(PlanProductRules.Validate(withoutApi, KnownProducts.Entity(KnownProducts.Transport)));
         }
 
         [Fact]
@@ -136,7 +200,7 @@ namespace DS.Platform.Tests.Plans
             await using (var db = _database.CreateContext(_user))
             {
                 var uow = HandlerKit.UnitOfWork(db, _user);
-                var select = await new GetPlanSelectQueryHandler(uow).Handle(new GetPlanSelectQuery { Product = PlanProduct.Erp }, CancellationToken.None);
+                var select = await new GetPlanSelectQueryHandler(uow).Handle(new GetPlanSelectQuery { ProductId = KnownProducts.Erp }, CancellationToken.None);
                 Assert.Empty(select.Data);
                 Assert.False((await new GetPlanByIdQueryHandler(uow, new TestLocalizer()).Handle(new GetPlanByIdQuery { Id = b }, CancellationToken.None)).Succeeded);
                 Assert.False((await new DeletePlanCommandHandler(uow, new TestLocalizer()).Handle(new DeletePlanCommand { Id = b }, CancellationToken.None)).Succeeded);
@@ -146,12 +210,12 @@ namespace DS.Platform.Tests.Plans
         }
 
         [Theory]
-        [InlineData(PlanProduct.Erp, nameof(PlanRequestDto.MaxDocumentsPerMonth))]
-        [InlineData(PlanProduct.ApiSunat, nameof(PlanRequestDto.MaxUsers))]
-        [InlineData(PlanProduct.ApiSunat, nameof(PlanRequestDto.IncludesAi))]
-        public void The_validator_rejects_limits_of_the_other_product(PlanProduct product, string field)
+        [InlineData(KnownProducts.Erp, nameof(PlanRequestDto.MaxDocumentsPerMonth))]
+        [InlineData(KnownProducts.ApiSunat, nameof(PlanRequestDto.MaxUsers))]
+        [InlineData(KnownProducts.ApiSunat, nameof(PlanRequestDto.IncludesAi))]
+        public void The_product_rules_reject_limits_of_the_other_product(int product, string field)
         {
-            var dto = product == PlanProduct.Erp ? Erp() : Api();
+            var dto = product == KnownProducts.Erp ? Erp() : Api();
             switch (field)
             {
                 case nameof(PlanRequestDto.MaxDocumentsPerMonth): dto.MaxDocumentsPerMonth = 100; break;
@@ -159,8 +223,7 @@ namespace DS.Platform.Tests.Plans
                 case nameof(PlanRequestDto.IncludesAi): dto.IncludesAi = true; break;
             }
 
-            var result = new PlanRequestValidator().Validate(dto);
-            Assert.Contains(result.Errors, e => e.PropertyName == field);
+            Assert.NotNull(PlanProductRules.Validate(dto, KnownProducts.Entity(product)));
         }
 
         [Fact]

@@ -1,6 +1,5 @@
 using DS.Platform.Application.DTOs.Plans.Response;
 using DS.Platform.Application.Interfaces.Repositories;
-using DS.Platform.Domain.Enums;
 using DS.Platform.Shared.Commons.Bases.Request;
 using DS.Platform.Shared.Localization;
 using DS.Platform.Shared.Wrapper;
@@ -13,7 +12,7 @@ namespace DS.Platform.Application.Features.Plans.Queries.GetAllPaged
     {
         public BaseFiltersRequest? BaseFiltersRequest { get; set; }
         /// <summary>Solo los planes de un producto (null = todos).</summary>
-        public PlanProduct? Product { get; set; }
+        public int? ProductId { get; set; }
     }
 
     internal class GetAllPlansPagedQueryHandler(
@@ -23,7 +22,7 @@ namespace DS.Platform.Application.Features.Plans.Queries.GetAllPaged
         public async Task<Result<IEnumerable<PlanResponseDto>>> Handle(GetAllPlansPagedQuery request, CancellationToken cancellationToken)
         {
             var (items, total) = await unitOfWork.Plans.GetAllPaginatedAsync(
-                request.BaseFiltersRequest ?? new BaseFiltersRequest(), request.Product, cancellationToken);
+                request.BaseFiltersRequest ?? new BaseFiltersRequest(), request.ProductId, cancellationToken);
 
             if (!items.Any())
             {

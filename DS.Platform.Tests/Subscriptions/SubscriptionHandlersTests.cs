@@ -39,10 +39,10 @@ namespace DS.Platform.Tests.Subscriptions
                     new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" },
                     new Customer { Id = Beta, Ruc = CustomerHandlersTests.RucBeta, BusinessName = "BETA SAC" });
                 db.Set<Plan>().AddRange(
-                    new Plan { Id = ErpBasic, Product = PlanProduct.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m, TrialDays = 14 },
-                    new Plan { Id = ErpPro, Product = PlanProduct.Erp, Code = "ERP-PRO", Name = "ERP Pro", MonthlyPrice = 600m, YearlyPrice = 6000m },
-                    new Plan { Id = ErpNoTrial, Product = PlanProduct.Erp, Code = "ERP-X", Name = "ERP X", MonthlyPrice = 100m },
-                    new Plan { Id = ApiPlan, Product = PlanProduct.ApiSunat, Code = "API-1000", Name = "API 1000", MonthlyPrice = 60m, TrialDays = 7 });
+                    new Plan { Id = ErpBasic, ProductId = KnownProducts.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m, TrialDays = 14 },
+                    new Plan { Id = ErpPro, ProductId = KnownProducts.Erp, Code = "ERP-PRO", Name = "ERP Pro", MonthlyPrice = 600m, YearlyPrice = 6000m },
+                    new Plan { Id = ErpNoTrial, ProductId = KnownProducts.Erp, Code = "ERP-X", Name = "ERP X", MonthlyPrice = 100m },
+                    new Plan { Id = ApiPlan, ProductId = KnownProducts.ApiSunat, Code = "API-1000", Name = "API 1000", MonthlyPrice = 60m, TrialDays = 7 });
             }).GetAwaiter().GetResult();
         }
 
@@ -93,7 +93,7 @@ namespace DS.Platform.Tests.Subscriptions
             var id = Ok(await CreateAsync(Alfa, ErpBasic));
 
             var s = await LoadAsync(id);
-            Assert.Equal((Alfa, ErpBasic, PlanProduct.Erp, 350m, "PEN"), (s.CustomerId, s.PlanId, s.Product, s.Price, s.Currency));
+            Assert.Equal((Alfa, ErpBasic, KnownProducts.Erp, 350m, "PEN"), (s.CustomerId, s.PlanId, s.ProductId, s.Price, s.Currency));
             Assert.Equal((Today, Today.AddDays(13), 1), (s.StartOn, s.TrialEndsOn!.Value, s.BillingDay));
             Assert.Equal((SubscriptionStatus.Trial, Today.AddDays(13 + 5 + 1)), (s.Status, s.SuspendOn!.Value));
             Assert.Equal("cobranzas", s.CreatedBy);
@@ -106,7 +106,7 @@ namespace DS.Platform.Tests.Subscriptions
 
             var second = await CreateAsync(Alfa, ErpPro);
             Assert.False(second.Succeeded);
-            Assert.Contains(CreateSubscriptionCommandHandler.AlreadySubscribedMessage(PlanProduct.Erp), second.Messages);
+            Assert.Contains(CreateSubscriptionCommandHandler.AlreadySubscribedMessage("ERP"), second.Messages);
 
             Ok(await CreateAsync(Alfa, ApiPlan));
         }
@@ -240,7 +240,7 @@ namespace DS.Platform.Tests.Subscriptions
             var row = Assert.Single(grace.Data);
             Assert.Equal((beta, "ERP X", "ERP", "En gracia", "Mensual"), (row.Id, row.PlanName, row.ProductName, row.StatusName, row.BillingCycleName));
 
-            var api = await handler.Handle(new GetAllSubscriptionsPagedQuery { Product = PlanProduct.ApiSunat }, CancellationToken.None);
+            var api = await handler.Handle(new GetAllSubscriptionsPagedQuery { ProductId = KnownProducts.ApiSunat }, CancellationToken.None);
             Assert.Equal(["API 1000"], api.Data.Select(s => s.PlanName));
         }
     }

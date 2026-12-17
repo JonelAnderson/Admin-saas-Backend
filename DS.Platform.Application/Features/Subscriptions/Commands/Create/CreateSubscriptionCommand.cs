@@ -31,8 +31,10 @@ namespace DS.Platform.Application.Features.Subscriptions.Commands.Create
         public const string NoYearlyPriceMessage = "El plan no se vende anual (no tiene precio anual).";
         public const string CancelledMessage = "La suscripción está cancelada: no se puede modificar.";
 
-        public static string AlreadySubscribedMessage(PlanProduct product)
-            => $"El cliente ya tiene una suscripción de {(product == PlanProduct.Erp ? PlanMappings.ErpName : PlanMappings.ApiSunatName)}: "
+        public const string ProductInactiveMessage = "El producto del plan está inactivo: no admite suscripciones nuevas.";
+
+        public static string AlreadySubscribedMessage(string productName)
+            => $"El cliente ya tiene una suscripción de {productName}: "
                + "cámbiele el plan o cancélela antes de crear otra.";
 
         public async Task<Result<int>> Handle(CreateSubscriptionCommand command, CancellationToken cancellationToken)
@@ -58,26 +60,31 @@ namespace DS.Platform.Application.Features.Subscriptions.Commands.Create
             {
                 return await Result<int>.FailAsync(PlanInactiveMessage);
             }
+            var product = await unitOfWork.Products.GetByIdAsync(plan.ProductId);
+            if (product is null || product.IsDeleted || !product.IsActive)
+            {
+                return await Result<int>.FailAsync(ProductInactiveMessage);
+            }
             if (dto.BillingCycle == BillingCycle.Yearly && plan.YearlyPrice is null)
             {
                 return await Result<int>.FailAsync(NoYearlyPriceMessage);
             }
-            if (await unitOfWork.Subscriptions.HasOpenAsync(customer.Id, plan.Product, null, cancellationToken))
+            if (await unitOfWork.Subscriptions.HasOpenAsync(customer.Id, plan.ProductId, null, cancellationToken))
             {
-                return await Result<int>.FailAsync(AlreadySubscribedMessage(plan.Product));
+                return await Result<int>.FailAsync(AlreadySubscribedMessage(product.Name));
             }
 
             var today = LimaDate.Today(dateTime.NowUtc);
             var startOn = dto.StartOn ?? today;
             // La prueba gratuita se da una sola vez por cliente y producto (también si la anterior se canceló o se borró).
-            var trialUsed = await unitOfWork.Subscriptions.EverSubscribedIncludingDeletedAsync(customer.Id, plan.Product, cancellationToken);
+            var trialUsed = await unitOfWork.Subscriptions.EverSubscribedIncludingDeletedAsync(customer.Id, plan.ProductId, cancellationToken);
 
             var subscription = new Subscription
             {
                 CustomerId = customer.Id,
                 PlanId = plan.Id,
                 Plan = plan,
-                Product = plan.Product,
+                ProductId = plan.ProductId,
                 BillingCycle = dto.BillingCycle,
                 Price = dto.Price ?? PriceFor(plan, dto.BillingCycle),
                 Currency = plan.Currency,

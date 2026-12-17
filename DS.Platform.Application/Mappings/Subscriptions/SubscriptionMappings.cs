@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using DS.Platform.Application.DTOs.Subscriptions.Response;
-using DS.Platform.Application.Mappings.Plans;
 using DS.Platform.Domain.Entities.Billing;
 using DS.Platform.Domain.Enums;
 
@@ -21,8 +20,8 @@ namespace DS.Platform.Application.Mappings.Subscriptions
             PlanId = s.PlanId,
             PlanCode = s.Plan != null ? s.Plan.Code : string.Empty,
             PlanName = s.Plan != null ? s.Plan.Name : string.Empty,
-            Product = s.Product,
-            ProductName = s.Product == PlanProduct.Erp ? PlanMappings.ErpName : PlanMappings.ApiSunatName,
+            ProductId = s.ProductId,
+            ProductName = s.Product != null ? s.Product.Name : string.Empty,
             BillingCycle = s.BillingCycle,
             BillingCycleName = s.BillingCycle == BillingCycle.Yearly ? "Anual" : "Mensual",
             Price = s.Price,

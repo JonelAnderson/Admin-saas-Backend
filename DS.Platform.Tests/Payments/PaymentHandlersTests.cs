@@ -37,9 +37,9 @@ namespace DS.Platform.Tests.Payments
             {
                 db.Set<Customer>().Add(new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" });
                 db.Set<Plan>().AddRange(
-                    new Plan { Id = Erp, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m },
-                    new Plan { Id = ErpTrial, Product = PlanProduct.Erp, Code = "ERP-T", Name = "ERP Prueba", MonthlyPrice = 350m, TrialDays = 14 },
-                    new Plan { Id = ErpYearly, Product = PlanProduct.Erp, Code = "ERP-A", Name = "ERP Anual", MonthlyPrice = 350m, YearlyPrice = 3500m });
+                    new Plan { Id = Erp, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m },
+                    new Plan { Id = ErpTrial, ProductId = KnownProducts.Erp, Code = "ERP-T", Name = "ERP Prueba", MonthlyPrice = 350m, TrialDays = 14 },
+                    new Plan { Id = ErpYearly, ProductId = KnownProducts.Erp, Code = "ERP-A", Name = "ERP Anual", MonthlyPrice = 350m, YearlyPrice = 3500m });
             }).GetAwaiter().GetResult();
         }
 

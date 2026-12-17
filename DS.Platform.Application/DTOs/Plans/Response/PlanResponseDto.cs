@@ -1,13 +1,16 @@
-using DS.Platform.Domain.Enums;
-
 namespace DS.Platform.Application.DTOs.Plans.Response
 {
     public class PlanResponseDto
     {
         public int Id { get; set; }
-        public PlanProduct Product { get; set; }
-        /// <summary>"ERP" o "API SUNAT", para mostrar.</summary>
+        public int ProductId { get; set; }
+        /// <summary>Nombre del producto (ERP, API SUNAT, Académico…), para mostrar.</summary>
         public string ProductName { get; set; } = null!;
+        /// <summary>Banderas y nombres de límites del producto, para mostrar el plan sin consultar el catálogo.</summary>
+        public bool HasCoreLimits { get; set; }
+        public string CompaniesLabel { get; set; } = null!;
+        public string UsersLabel { get; set; } = null!;
+        public string BranchesLabel { get; set; } = null!;
         public string Code { get; set; } = null!;
         public string Name { get; set; } = null!;
         public string? Description { get; set; }

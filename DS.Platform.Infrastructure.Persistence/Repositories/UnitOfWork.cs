@@ -12,7 +12,9 @@ using DS.Platform.Infrastructure.Persistence.Repositories.Erp;
 using DS.Platform.Infrastructure.Persistence.Repositories.ApiSunat;
 using DS.Platform.Infrastructure.Persistence.Repositories.Ops;
 using DS.Platform.Application.Interfaces.Repositories.Plans;
+using DS.Platform.Application.Interfaces.Repositories.Products;
 using DS.Platform.Infrastructure.Persistence.Repositories.Plans;
+using DS.Platform.Infrastructure.Persistence.Repositories.Products;
 using DS.Platform.Application.Interfaces.Repositories.Payments;
 using DS.Platform.Infrastructure.Persistence.Repositories.Payments;
 using DS.Platform.Application.Interfaces.Repositories.Customers;
@@ -62,6 +64,7 @@ namespace DS.Platform.Infrastructure.Repositories
         private IMenuRepository? _menus;
         private IAuditTrailRepository? _auditTrails;
         private IPlanRepositoryAsync? _plans;
+        private IProductRepositoryAsync? _products;
         private ICustomerRepositoryAsync? _customers;
         private ISubscriptionRepositoryAsync? _subscriptions;
         private IPaymentRepositoryAsync? _payments;
@@ -78,6 +81,7 @@ namespace DS.Platform.Infrastructure.Repositories
         public IAuditTrailRepository AuditTrails => _auditTrails ??= new AuditTrailRepository(_dbContext);
 
         public IPlanRepositoryAsync Plans => _plans ??= new PlanRepositoryAsync(_dbContext);
+        public IProductRepositoryAsync Products => _products ??= new ProductRepositoryAsync(_dbContext);
         public ICustomerRepositoryAsync Customers => _customers ??= new CustomerRepositoryAsync(_dbContext);
         public ISubscriptionRepositoryAsync Subscriptions => _subscriptions ??= new SubscriptionRepositoryAsync(_dbContext);
         public IPaymentRepositoryAsync Payments => _payments ??= new PaymentRepositoryAsync(_dbContext);

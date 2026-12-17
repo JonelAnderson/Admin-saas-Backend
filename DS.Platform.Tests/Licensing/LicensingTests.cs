@@ -52,9 +52,9 @@ namespace DS.Platform.Tests.Licensing
                     new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA SAC" },
                     new Customer { Id = Beta, Ruc = CustomerHandlersTests.RucBeta, BusinessName = "BETA SAC" });
                 db.Set<Plan>().AddRange(
-                    new Plan { Id = ErpBasic, Product = PlanProduct.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m,
+                    new Plan { Id = ErpBasic, ProductId = KnownProducts.Erp, Code = "ERP-BASICO", Name = "ERP Básico", MonthlyPrice = 350m,
                                MaxCompanies = 2, MaxUsers = 10, MaxBranches = 4, IncludesAi = true },
-                    new Plan { Id = ApiPlan, Product = PlanProduct.ApiSunat, Code = "API-1000", Name = "API 1000", MonthlyPrice = 60m });
+                    new Plan { Id = ApiPlan, ProductId = KnownProducts.ApiSunat, Code = "API-1000", Name = "API 1000", MonthlyPrice = 60m });
             }).GetAwaiter().GetResult();
         }
 
@@ -67,7 +67,7 @@ namespace DS.Platform.Tests.Licensing
         private Task SubscribeAsync(int customer, int plan, SubscriptionStatus status, DateOnly? covered = null, DateOnly? suspendOn = null)
             => _database.SeedAsync(db => db.Set<Subscription>().Add(new Subscription
             {
-                CustomerId = customer, PlanId = plan, Product = plan == ApiPlan ? PlanProduct.ApiSunat : PlanProduct.Erp, StartOn = Today.AddDays(-20),
+                CustomerId = customer, PlanId = plan, ProductId = plan == ApiPlan ? KnownProducts.ApiSunat : KnownProducts.Erp, StartOn = Today.AddDays(-20),
                 BillingDay = 1, Status = status, CoveredUntil = covered ?? Today.AddDays(30), SuspendOn = suspendOn, IsActive = true
             }));
 
@@ -92,37 +92,37 @@ namespace DS.Platform.Tests.Licensing
         [Fact]
         public void The_license_follows_the_erp_subscription_of_the_customer()
         {
-            static Subscription Sub(PlanProduct product, SubscriptionStatus status, Plan? plan = null) => new()
+            static Subscription Sub(int product, SubscriptionStatus status, Plan? plan = null) => new()
             {
-                Id = 1, CustomerId = 1, PlanId = 1, Product = product, Status = status, Plan = plan,
+                Id = 1, CustomerId = 1, PlanId = 1, ProductId = product, Product = KnownProducts.Entity(product), Status = status, Plan = plan,
                 CoveredUntil = Today.AddDays(30), SuspendOn = Today.AddDays(35)
             };
-            var erpPlan = new Plan { Product = PlanProduct.Erp, Code = "ERP-PRO", Name = "x", MaxCompanies = 3, MaxUsers = null, MaxBranches = 5, IncludesAi = true };
+            var erpPlan = new Plan { ProductId = KnownProducts.Erp, Code = "ERP-PRO", Name = "x", MaxCompanies = 3, MaxUsers = null, MaxBranches = 5, IncludesAi = true };
 
-            var active = LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Trial, erpPlan)], Today);
+            var active = LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Trial, erpPlan)], Today);
             Assert.Equal((LicenseStatus.Active, "ERP-PRO", 3, (int?)null, 5, true), (active.Status, active.PlanCode, active.MaxCompanies, active.MaxUsers, active.MaxBranches, active.Ai));
             Assert.Null(active.Message);
 
-            Assert.Equal(LicenseStatus.Grace, LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Grace)], Today).Status);
-            Assert.Equal(LicenseStatus.Suspended, LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Suspended)], Today).Status);
-            Assert.Equal(LicenseStateBuilder.SuspendedMessage, LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Suspended)], Today).Message);
+            Assert.Equal(LicenseStatus.Grace, LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Grace)], Today).Status);
+            Assert.Equal(LicenseStatus.Suspended, LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Suspended)], Today).Status);
+            Assert.Equal(LicenseStateBuilder.SuspendedMessage, LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Suspended)], Today).Message);
 
             // Solo cuenta la suscripción del ERP: una de la API SUNAT al día no activa la licencia del ERP.
-            var onlyApi = LicenseStateBuilder.Build([Sub(PlanProduct.ApiSunat, SubscriptionStatus.Active)], Today);
+            var onlyApi = LicenseStateBuilder.Build([Sub(KnownProducts.ApiSunat, SubscriptionStatus.Active)], Today);
             Assert.Equal((LicenseStatus.Suspended, LicenseStateBuilder.NoSubscriptionMessage), (onlyApi.Status, onlyApi.Message));
 
-            var cancelled = LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Cancelled)], Today);
+            var cancelled = LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Cancelled)], Today);
             Assert.Equal(LicenseStatus.Cancelled, cancelled.Status);
 
             // Una cancelada y otra vigente: manda la vigente.
-            var reborn = new Subscription { Id = 2, CustomerId = 1, PlanId = 1, Product = PlanProduct.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(9) };
-            Assert.Equal(LicenseStatus.Active, LicenseStateBuilder.Build([Sub(PlanProduct.Erp, SubscriptionStatus.Cancelled), reborn], Today).Status);
+            var reborn = new Subscription { Id = 2, CustomerId = 1, PlanId = 1, ProductId = KnownProducts.Erp, Product = KnownProducts.Entity(KnownProducts.Erp), Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(9) };
+            Assert.Equal(LicenseStatus.Active, LicenseStateBuilder.Build([Sub(KnownProducts.Erp, SubscriptionStatus.Cancelled), reborn], Today).Status);
         }
 
         [Fact]
         public void The_renewal_warning_starts_five_days_before_the_due_date()
         {
-            Subscription Sub(int days) => new() { CustomerId = 1, PlanId = 1, Product = PlanProduct.Erp, Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(days) };
+            Subscription Sub(int days) => new() { CustomerId = 1, PlanId = 1, ProductId = KnownProducts.Erp, Product = KnownProducts.Entity(KnownProducts.Erp), Status = SubscriptionStatus.Active, CoveredUntil = Today.AddDays(days) };
 
             Assert.Null(LicenseStateBuilder.Build([Sub(6)], Today).Message);
             Assert.Contains("vence el", LicenseStateBuilder.Build([Sub(5)], Today).Message);

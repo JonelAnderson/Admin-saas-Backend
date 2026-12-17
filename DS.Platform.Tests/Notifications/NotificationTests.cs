@@ -62,7 +62,7 @@ namespace DS.Platform.Tests.Notifications
                 db.Set<Customer>().AddRange(
                     new Customer { Id = Alfa, Ruc = CustomerHandlersTests.RucAlfa, BusinessName = "ALFA <SAC>", ContactEmail = "pagos@alfa.pe" },
                     new Customer { Id = Beta, Ruc = CustomerHandlersTests.RucBeta, BusinessName = "BETA SAC" });
-                db.Set<Plan>().Add(new Plan { Id = ErpPlan, Product = PlanProduct.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
+                db.Set<Plan>().Add(new Plan { Id = ErpPlan, ProductId = KnownProducts.Erp, Code = "ERP", Name = "ERP Básico", MonthlyPrice = 350m });
                 db.Set<ApiSunatIssuer>().Add(new ApiSunatIssuer
                 {
                     Id = 1, CustomerId = Alfa, TenantId = TenantAlfa, Ruc = "20100000001", BusinessName = "ALFA EMISORA", IsActive = true
@@ -79,7 +79,7 @@ namespace DS.Platform.Tests.Notifications
         private Task SubscribeAsync(int customer, DateOnly paidUntil, bool suspendedManually = false)
             => _database.SeedAsync(db => db.Set<Subscription>().Add(new Subscription
             {
-                CustomerId = customer, PlanId = ErpPlan, Product = PlanProduct.Erp, StartOn = Today.AddDays(-60), BillingDay = 1, GraceDays = 5,
+                CustomerId = customer, PlanId = ErpPlan, ProductId = KnownProducts.Erp, StartOn = Today.AddDays(-60), BillingDay = 1, GraceDays = 5,
                 Price = 350m, PaidUntil = paidUntil, CoveredUntil = paidUntil, Status = SubscriptionStatus.Active, IsActive = true,
                 SuspendedManually = suspendedManually
             }));
@@ -100,7 +100,7 @@ namespace DS.Platform.Tests.Notifications
         }
 
         private static Subscription Sub(SubscriptionStatus status, DateOnly covered, bool manual = false)
-            => new() { Id = 7, CustomerId = 1, PlanId = 1, Product = PlanProduct.Erp, Status = status, CoveredUntil = covered, SuspendedManually = manual };
+            => new() { Id = 7, CustomerId = 1, PlanId = 1, ProductId = KnownProducts.Erp, Status = status, CoveredUntil = covered, SuspendedManually = manual };
 
         // ------------------------------------------------------------------ reglas puras
 

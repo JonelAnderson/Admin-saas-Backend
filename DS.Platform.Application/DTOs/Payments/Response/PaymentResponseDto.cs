@@ -10,7 +10,7 @@ namespace DS.Platform.Application.DTOs.Payments.Response
         public string CustomerRuc { get; set; } = null!;
         public string CustomerName { get; set; } = null!;
         public string PlanName { get; set; } = null!;
-        public PlanProduct Product { get; set; }
+        public int ProductId { get; set; }
         public string ProductName { get; set; } = null!;
         public DateOnly PaidOn { get; set; }
         public decimal Amount { get; set; }

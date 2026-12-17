@@ -6,7 +6,7 @@ using System;
 namespace DS.Platform.Domain.Entities.Billing
 {
     /// <summary>
-    /// Qué cliente tiene qué plan. Un cliente tiene como mucho una suscripción no cancelada por producto (ERP / API SUNAT).
+    /// Qué cliente tiene qué plan. Un cliente tiene como mucho una suscripción no cancelada por producto (ERP, Académico, Transporte, API SUNAT…).
     /// Las fechas son de Lima (DateOnly). <see cref="CoveredUntil"/>, <see cref="SuspendOn"/> y <see cref="Status"/> los
     /// recalcula <c>SubscriptionStatusCalculator</c> en cada cambio y en el job diario.
     /// </summary>
@@ -15,7 +15,7 @@ namespace DS.Platform.Domain.Entities.Billing
         public required int CustomerId { get; set; }
         public required int PlanId { get; set; }
         /// <summary>Copia del producto del plan (para el índice "una por producto" y los filtros).</summary>
-        public required PlanProduct Product { get; set; }
+        public required int ProductId { get; set; }
 
         public BillingCycle BillingCycle { get; set; } = BillingCycle.Monthly;
         /// <summary>Precio pactado por ciclo (sin IGV); nace con el del plan y puede tener descuento.</summary>
@@ -47,5 +47,6 @@ namespace DS.Platform.Domain.Entities.Billing
 
         public virtual Customer? Customer { get; set; }
         public virtual Plan? Plan { get; set; }
+        public virtual Product? Product { get; set; }
     }
 }

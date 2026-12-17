@@ -1,11 +1,10 @@
-using DS.Platform.Domain.Enums;
-
 namespace DS.Platform.Application.DTOs.Plans.Request
 {
     /// <summary>Formulario de un plan. Los límites del otro producto deben venir vacíos (lo revisa el validador).</summary>
     public class PlanRequestDto
     {
-        public required PlanProduct Product { get; set; }
+        /// <summary>Producto del catálogo al que pertenece el plan.</summary>
+        public required int ProductId { get; set; }
         public required string Code { get; set; }
         public required string Name { get; set; }
         public string? Description { get; set; }

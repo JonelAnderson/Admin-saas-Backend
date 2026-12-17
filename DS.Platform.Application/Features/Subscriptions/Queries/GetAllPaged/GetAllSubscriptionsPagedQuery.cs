@@ -16,7 +16,7 @@ namespace DS.Platform.Application.Features.Subscriptions.Queries.GetAllPaged
         public BaseFiltersRequest? BaseFiltersRequest { get; set; }
         public int? CustomerId { get; set; }
         public int? PlanId { get; set; }
-        public PlanProduct? Product { get; set; }
+        public int? ProductId { get; set; }
         public SubscriptionStatus? Status { get; set; }
     }
 
@@ -28,7 +28,7 @@ namespace DS.Platform.Application.Features.Subscriptions.Queries.GetAllPaged
         {
             var (items, total) = await unitOfWork.Subscriptions.GetAllPaginatedAsync(
                 request.BaseFiltersRequest ?? new BaseFiltersRequest(),
-                new SubscriptionFilter(request.CustomerId, request.Product, request.Status, request.PlanId),
+                new SubscriptionFilter(request.CustomerId, request.ProductId, request.Status, request.PlanId),
                 cancellationToken);
 
             if (!items.Any())

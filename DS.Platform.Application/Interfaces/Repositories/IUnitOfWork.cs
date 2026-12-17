@@ -5,6 +5,7 @@ using DS.Platform.Application.Interfaces.Repositories.Customers;
 using DS.Platform.Application.Interfaces.Repositories.Ops;
 using DS.Platform.Application.Interfaces.Repositories.Payments;
 using DS.Platform.Application.Interfaces.Repositories.Plans;
+using DS.Platform.Application.Interfaces.Repositories.Products;
 using DS.Platform.Application.Interfaces.Repositories.Subscriptions;
 using DS.Platform.Domain.Contracts;
 using System;
@@ -26,6 +27,8 @@ namespace DS.Platform.Application.Interfaces.Repositories
 
         // Planes comerciales (módulo de referencia). Cada módulo nuevo expone aquí su repositorio específico, como este.
         IPlanRepositoryAsync Plans { get; }
+        // Catálogo de productos (categorías de los planes y suscripciones).
+        IProductRepositoryAsync Products { get; }
 
         // Clientes de la plataforma y sus suscripciones (fase C2).
         ICustomerRepositoryAsync Customers { get; }

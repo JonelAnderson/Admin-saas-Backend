@@ -1,3 +1,4 @@
+using DS.Platform.Application.Mappings.Plans;
 using DS.Platform.Application.DTOs.Dashboard.Response;
 using DS.Platform.Application.Features.Instances.Common;
 using DS.Platform.Application.Helpers;
@@ -68,7 +69,7 @@ namespace DS.Platform.Application.Features.Dashboard.Queries.Get
                             || s.Status == SubscriptionStatus.Grace && s.SuspendOn != null && s.SuspendOn >= today && s.SuspendOn <= weekEnd)
                 .Select(s => new
                 {
-                    s.Id, s.CustomerId, CustomerName = s.Customer!.BusinessName, s.Product, PlanName = s.Plan!.Name,
+                    s.Id, s.CustomerId, CustomerName = s.Customer!.BusinessName, ProductName = s.Product!.Name, PlanName = s.Plan!.Name,
                     s.Status, s.CoveredUntil, s.SuspendOn
                 }).ToListAsync(cancellationToken);
             dto.DueThisWeek = open
@@ -79,7 +80,7 @@ namespace DS.Platform.Application.Features.Dashboard.Queries.Get
                     return new DashboardDueDto
                     {
                         SubscriptionId = s.Id, CustomerId = s.CustomerId, CustomerName = s.CustomerName,
-                        ProductName = s.Product == PlanProduct.Erp ? "ERP" : "API SUNAT", PlanName = s.PlanName,
+                        ProductName = s.ProductName, PlanName = s.PlanName,
                         Event = grace ? "Se suspende" : "Vence", Date = date.ToString("yyyy-MM-dd"), DaysLeft = date.DayNumber - today.DayNumber
                     };
                 })
