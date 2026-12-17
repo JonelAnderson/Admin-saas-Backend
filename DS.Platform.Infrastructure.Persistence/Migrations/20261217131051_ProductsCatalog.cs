@@ -82,8 +82,9 @@ namespace DS.Platform.Infrastructure.Persistence.Migrations
                     (3,'academic','Académico','Plataforma académica','icon-book-open',2,true,'Instituciones','Usuarios','Sedes',false,1,false,true,false,'System',NOW()),
                     (4,'transport','Transporte','Plataforma de transporte','icon-truck',3,true,'Empresas','Usuarios','Agencias',false,1,false,true,false,'System',NOW()),
                     (2,'api-sunat','API SUNAT','Emisión de comprobantes electrónicos por API','icon-cloud',4,false,'Empresas','Usuarios','Sucursales',false,2,false,true,false,'System',NOW());
-                -- Los Id siguientes (productos nuevos desde la consola) siguen después del mayor sembrado.
-                SELECT setval(pg_get_serial_sequence('"Billing"."Products"', 'Id'), (SELECT MAX("Id") FROM "Billing"."Products"));
+                -- Los Id siguientes (productos nuevos desde la consola) siguen después del mayor sembrado (4). Sin SELECT: el script
+                -- idempotente envuelve este SQL en un bloque DO, donde un SELECT sin destino falla.
+                ALTER TABLE "Billing"."Products" ALTER COLUMN "Id" RESTART WITH 5;
                 """);
 
             migrationBuilder.CreateIndex(
